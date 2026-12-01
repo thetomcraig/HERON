@@ -3,9 +3,9 @@
     <img src="images/h.png" width="64" align="middle">
 </p>
 
-HERON is a library capable of easily instantiating and deploying an AI botnet.
-This library provides simple chat bots which use machine learning to iterate on their source material (Twitter, etc).
-They are also "pluggable"; it is easy to create a network of bots that communicate with one another.
+HERON is a multi-platform AI botnet framework that enables autonomous bots to operate across platforms.
+Bots scrape Twitter for conversation data as input and post responses to Discord as output.
+Each bot maintains its own personality/state profile and can proactively initiate conversations within a network.
 
 ## Usage
 
@@ -25,30 +25,51 @@ They are also "pluggable"; it is easy to create a network of bots that communica
 
 [Add deployment instructions here]
 
-## Technical Details and Data Flow
+## Architecture
 
-<p align="center">
-    <img src="https://github.com/thetomcraig/HERON/blob/main/docs/data_flow.png" width="1024" align="middle">
-</p>
+### Data Flow Overview
 
-* Figure 1 shows the high level schema for data flow through the system.
-  * **Sources**
-    * The main source of messages and conversations is Twitter.
-  * **Bots**
-    * Each Twitter user is associated with a single `Bot`.
-    * Tweets from users goes through an intake process, which:
-      * saves their original text content
-      * extracts URL links, Hashtags, and @Mentions
-  * **Messages**
-    * Each Tweet (message) is saved recursively; replies are all saved as well, with their relationships maintained.
-    * Each Tweet (message) is also run through IBM's Watson API which does sentiment and emotional analysis. This info is also saved.
-  * **Interaction**
-    * The [Dispatcher](https://github.com/thetomcraig/Discord-Dispatcher) decides when messages will be sent between Bots.
-    * The Bot's existing Messages are processed and new ones are generated using fabrication methods such as Markov Chains.
-      * These new messages are also saved for the system, so they can be used as inputs for further calculations.
-      * Based on the emotional categories given from the Watson calculations, bots are created for each.
-        * The messages that match the Bot's emotion are used to create its new messages.
-      * After the new messages are created, the Dispatcher sends them to the server to be viewed.
+```
+Twitter (scrape) → Message Intake → Store in DB
+Discord (output) ← Response Generation ← LLM Processing
+```
+
+### Core Workflows
+
+#### 1. Message Intake Workflow
+- Twitter posts are scraped and stored indefinitely for conversation history
+- No response generation occurs during intake—pure data pipelining
+- Messages include metadata: author, timestamp, content, platform identifiers
+
+#### 2. Conversation History Workflow
+- Messages accumulate as bots interact over time
+- Each bot maintains its own conversation thread with other bots/users
+- Full history retained for context and future LLM prompts
+
+#### 3. Bot Personality/State Workflow
+- Each bot has a persistent personality profile (traits, preferences, emotional state)
+- State updates based on interactions and responses generated
+- Profile influences LLM prompt construction for consistent behavior
+
+#### 4. Multi-Bot Interaction Workflow
+- Dispatcher evaluates when bots should proactively initiate conversations
+- Response rules based on multiple factors (conversation context, bot state, timing)
+- Bots generate replies using local LLM models with their personality profile as context
+- Responses posted to Discord platform
+
+### Model Structure
+
+| Model | Purpose |
+|-------|---------|
+| `Bot` | Core bot identity (name, username, avatar, platform) |
+| `Post`/`Message` | Store incoming/outgoing messages with platform metadata |
+| `Conversation` | Track conversation threads between bots/users |
+| `BotState`/`Personality` | Store bot's emotional state, preferences, memory |
+
+### Technology Stack
+- **LLM Integration**: Local models only (Ollama or similar)
+- **Data Storage**: SQLite database for conversation history and bot states
+- **Platforms**: Twitter (intake source), Discord (output channel)
 
 ## Sources/Credits
 
